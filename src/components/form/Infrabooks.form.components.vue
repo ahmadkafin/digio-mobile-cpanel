@@ -183,6 +183,7 @@ export default {
       autoPoster: false,
       pdfObjectUrl: null,
       pdfArrayBuffer: null,
+      pdfFileName: 'document.pdf',
       imageFile: null,
       imagePreviewUrl: null,
       pdfError: null,
@@ -215,22 +216,27 @@ export default {
       },
     },
     async autoPoster(val) {
+      this.pdfError = null
       if (val) {
-        if (this.pdfArrayBuffer) {
-          this.generatePosterFromPdf(this.extractNameFromUrl(this.pdfObjectUrl || 'document.pdf'))
+        if (this.pdfArrayBuffer && this.pdfArrayBuffer.byteLength > 0) {
+          await this.generatePosterFromPdf(
+            this.pdfFileName || this.extractNameFromUrl(this.pdfObjectUrl || 'document.pdf'),
+          )
         } else if (this.pdfObjectUrl) {
           try {
             const res = await fetch(this.pdfObjectUrl, {
               mode: 'cors',
-              headers: { origin: 'https://digio.pgn.co.id' },
             })
-            if (!res.ok) throw new Error('fetch failed')
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
             this.pdfArrayBuffer = await res.arrayBuffer()
-            this.generatePosterFromPdf(this.extractNameFromUrl(this.pdfObjectUrl))
+            await this.generatePosterFromPdf(this.extractNameFromUrl(this.pdfObjectUrl))
           } catch (e) {
+            console.error('Fetch PDF for poster failed:', e)
             this.pdfError =
               'Tidak bisa mengambil PDF untuk generate poster (CORS). Pilih PDF ulang.'
           }
+        } else {
+          this.pdfError = 'Pilih file PDF terlebih dahulu untuk generate poster.'
         }
       } else {
         this.imagePreviewUrl = this.buildUrl(
@@ -257,6 +263,7 @@ export default {
       this.imagePreviewUrl = this.buildUrl(posterPath, this.imageBaseUrl)
       this.imageFile = null
       this.pdfArrayBuffer = null
+      this.pdfFileName = pdfPath ? this.extractNameFromUrl(pdfPath) : 'document.pdf'
       this.pdfError = null
     },
 
@@ -293,22 +300,32 @@ export default {
       const file = e.target.files?.[0]
       if (!file) return
 
-      if (file.type !== 'application/pdf') {
+      const isPdf =
+        file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+      if (!isPdf) {
         this.pdfError = 'File harus berformat PDF.'
         return
       }
+      this.pdfFileName = file.name
       this.$refs.formInfrabook?.setFieldValue?.('file_path', file)
       const blobUrl = URL.createObjectURL(file)
       this.setPdfPreviewUrl(blobUrl)
       this.pdfArrayBuffer = await file.arrayBuffer()
 
       if (this.autoPoster) {
-        this.generatePosterFromPdf(file.name)
+        await this.generatePosterFromPdf(file.name)
       }
     },
     async generatePosterFromPdf(originalPdfName = 'document.pdf') {
+      this.pdfError = null
+      if (!this.pdfArrayBuffer || this.pdfArrayBuffer.byteLength === 0) {
+        this.pdfError = 'File PDF belum tersedia. Silakan pilih ulang file PDF.'
+        return
+      }
       try {
-        const loadingTask = pdfjsLib.getDocument({ data: this.pdfArrayBuffer })
+        // Clone buffer so pdfjs-dist worker transfer does not detach our stored ArrayBuffer
+        const dataCopy = new Uint8Array(this.pdfArrayBuffer).slice()
+        const loadingTask = pdfjsLib.getDocument({ data: dataCopy })
         const pdf = await loadingTask.promise
         const page = await pdf.getPage(1)
 
@@ -322,7 +339,7 @@ export default {
         canvas.width = Math.floor(scaledViewport.width)
         canvas.height = Math.floor(scaledViewport.height)
 
-        await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise
+        await page.render({ canvas, canvasContext: ctx, viewport: scaledViewport }).promise
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.9)
         this.imagePreviewUrl = dataUrl
@@ -333,8 +350,8 @@ export default {
         this.$refs.formInfrabook?.setFieldValue?.('poster_path', posterFile)
         this.imageFile = posterFile
       } catch (err) {
-        console.error(err)
-        this.pdfError = 'Gagal men-generate poster dari PDF.'
+        console.error('generatePosterFromPdf error:', err)
+        this.pdfError = `Gagal men-generate poster dari PDF${err?.message ? ` (${err.message})` : '.'}`
       }
     },
 
