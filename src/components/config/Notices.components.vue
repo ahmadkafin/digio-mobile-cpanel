@@ -1,125 +1,161 @@
 <template>
-  <div class="row">
-    <div class="col-12">
-      <div class="px-2">
-        <div class="input-group mb-3">
+  <div class="notices-wrapper">
+    <!-- Search Bar -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div class="search-box">
+        <div class="input-group">
+          <span class="input-group-text search-addon border-end-0">
+            <font-awesome-icon :icon="['fas', 'magnifying-glass']" />
+          </span>
           <input
             type="text"
-            class="form-control"
+            class="form-control search-input border-start-0"
             placeholder="Search notices..."
             id="search-notice-value"
             :value="searchValue"
             v-debounce:500ms="searchData"
           />
-          <span class="input-group-text" id="basic-addon">
-            <font-awesome-icon :icon="['fas', 'magnifying-glass']" />
-          </span>
         </div>
       </div>
     </div>
 
-    <div class="row mx-auto" v-if="isLoading">
-      <div class="col-sm-12 col-md-6 col-lg-4" v-for="n in 3" :key="'skeleton-' + n">
-        <div class="card mx-2 my-2 p-0 border-0 shadow-sm" aria-hidden="true">
+    <!-- Loading Skeletons -->
+    <div class="row g-3" v-if="isLoading">
+      <div class="col-12 col-sm-6 col-lg-4" v-for="n in 3" :key="'skeleton-' + n">
+        <div class="notice-card rounded-3 overflow-hidden h-100" aria-hidden="true">
           <div class="placeholder-glow">
-            <div
-              class="placeholder w-100 bg-secondary"
-              style="height: 200px; border-radius: 4px 4px 0 0; opacity: 0.2"
-            ></div>
+            <div class="placeholder w-100 bg-secondary" style="height: 190px; opacity: 0.18"></div>
           </div>
-          <div class="card-body">
-            <h5 class="card-title placeholder-glow">
-              <span class="placeholder col-6"></span>
-            </h5>
-            <p class="card-text placeholder-glow">
-              <span class="placeholder col-7"></span>
-              <span class="placeholder col-4"></span>
-              <span class="placeholder col-6"></span>
+          <div class="p-3">
+            <p class="placeholder-glow mb-3">
+              <span class="placeholder col-8 rounded"></span>
+              <span class="placeholder col-5 rounded"></span>
             </p>
+            <div class="d-flex gap-2 placeholder-glow">
+              <span class="placeholder col-4 rounded py-3"></span>
+              <span class="placeholder col-4 rounded py-3"></span>
+              <span class="placeholder col-4 rounded py-3"></span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="row mx-auto" v-else>
-      <div v-if="noData" class="text-center text-light w-100 py-4">No Data</div>
-      <div v-else-if="notices.length === 0" class="text-center text-light w-100 py-4">
-        <p>Tidak ada notice ditemukan.</p>
+    <!-- Empty State -->
+    <div v-else-if="noData || notices.length === 0" class="state-panel text-center py-5 px-3 rounded-3">
+      <div class="state-icon mx-auto mb-3">
+        <font-awesome-icon :icon="['fas', 'bell']" />
       </div>
-      <template v-else v-for="item in notices" :key="item.id || item">
-        <div class="col-sm-12 col-md-6 col-lg-4 mb-3">
-          <div class="card mx-2 my-2 p-0 h-100 d-flex flex-column">
-            <img
-              v-if="item.type === 'image' && item.image"
-              :src="resolveImageUrl(item.image)"
-              class="card-img-top fixed-img"
-              :alt="item.captions || 'notice image'"
-              @error="onImgError($event, item.image)"
-            />
-            <div
-              v-else
-              class="fixed-img d-flex align-items-center justify-content-center bg-secondary text-white px-3 text-center"
-            >
-              <span class="fw-semibold">{{ item.captions || 'Text Notice' }}</span>
-            </div>
+      <h6 class="text-light fw-semibold mb-1">{{ noData ? 'No Data' : 'No Notices Found' }}</h6>
+      <p class="text-secondary small mb-0">
+        {{ noData ? 'There are no notices available yet.' : 'Try adjusting your search query.' }}
+      </p>
+    </div>
 
-            <div class="card-body d-flex flex-column">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge bg-info text-dark text-uppercase">{{
-                  item.type || 'text'
-                }}</span>
-                <span class="badge" :class="item.isActive ? 'bg-success' : 'bg-secondary'">
-                  {{ item.isActive ? 'Active' : 'Inactive' }}
+    <!-- Notice Cards Grid -->
+    <template v-else>
+      <div class="row g-3">
+        <div
+          class="col-12 col-sm-6 col-lg-4"
+          v-for="item in notices"
+          :key="item.id || item"
+        >
+          <div class="notice-card rounded-3 overflow-hidden h-100 d-flex flex-column">
+            <div class="poster-wrapper position-relative">
+              <img
+                v-if="item.type === 'image' && item.image"
+                :src="resolveImageUrl(item.image)"
+                class="poster-img w-100 h-100"
+                :alt="item.captions || 'notice image'"
+                @error="onImgError($event, item.image)"
+              />
+              <div
+                v-else
+                class="poster-fallback w-100 h-100 d-flex align-items-center justify-content-center px-3 text-center"
+              >
+                <span class="fw-semibold text-light opacity-75 clamp-3">
+                  {{ item.captions || 'Text Notice' }}
                 </span>
               </div>
 
-              <p class="card-text clamp-4 mb-2">
+              <span class="badge type-badge position-absolute top-0 start-0 m-2 text-uppercase">
+                {{ item.type || 'text' }}
+              </span>
+              <span
+                class="badge position-absolute top-0 end-0 m-2"
+                :class="item.isActive ? 'status-badge--active' : 'status-badge--inactive'"
+              >
+                {{ item.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <p class="notice-caption small clamp-4 mb-3">
                 {{ item.captions || '-' }}
               </p>
 
-              <div v-if="getNoticeAction(item)" class="mt-auto pt-2 border-top small text-muted">
-                <div><strong>Target:</strong> {{ getNoticeAction(item).target }}</div>
-                <div v-if="getNoticeAction(item).title || getNoticeAction(item).name">
-                  <strong>Title:</strong>
-                  {{ getNoticeAction(item).title || getNoticeAction(item).name }}
+              <div v-if="getNoticeAction(item)" class="action-meta p-2 rounded-2 mb-3 small">
+                <div class="text-truncate">
+                  <span class="text-secondary">Target:</span>
+                  <span class="text-light ms-1">{{ getNoticeAction(item).target }}</span>
                 </div>
-                <div v-if="getNoticeAction(item).button_label">
-                  <strong>Button:</strong> {{ getNoticeAction(item).button_label }}
+                <div
+                  v-if="getNoticeAction(item).title || getNoticeAction(item).name"
+                  class="text-truncate"
+                >
+                  <span class="text-secondary">Title:</span>
+                  <span class="text-light ms-1">
+                    {{ getNoticeAction(item).title || getNoticeAction(item).name }}
+                  </span>
+                </div>
+                <div v-if="getNoticeAction(item).button_label" class="text-truncate">
+                  <span class="text-secondary">Button:</span>
+                  <span class="text-light ms-1">{{ getNoticeAction(item).button_label }}</span>
                 </div>
               </div>
-            </div>
 
-            <ul class="list-group list-group-flush mt-auto">
-              <li class="list-group-item warning" @click="goToForm(item)">
-                <font-awesome-icon :icon="['fas', 'pencil']" class="me-2" />
-                Update
-              </li>
-              <li
-                class="list-group-item"
-                :class="item.isActive ? 'text-secondary' : 'text-success'"
-                @click="apiSwitch(item)"
-              >
-                <font-awesome-icon
-                  :icon="['fas', item.isActive ? 'eye-slash' : 'check']"
-                  class="me-2"
-                />
-                {{ item.isActive ? 'Deactivate' : 'Activate' }}
-              </li>
-              <li class="list-group-item danger" @click="apiDelete(item.id)">
-                <font-awesome-icon :icon="['fas', 'trash']" class="me-2" />
-                Delete
-              </li>
-            </ul>
+              <div class="d-flex gap-2 mt-auto pt-2 border-top border-secondary border-opacity-25">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-action-edit flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+                  @click="goToForm(item)"
+                  title="Update"
+                >
+                  <font-awesome-icon :icon="['fas', 'pencil']" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+                  :class="item.isActive ? 'btn-action-deactivate' : 'btn-action-activate'"
+                  @click="apiSwitch(item)"
+                  :title="item.isActive ? 'Deactivate' : 'Activate'"
+                >
+                  <font-awesome-icon :icon="['fas', item.isActive ? 'eye-slash' : 'check']" />
+                  <span>{{ item.isActive ? 'Disable' : 'Enable' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-action-delete d-inline-flex align-items-center justify-content-center px-2"
+                  @click="apiDelete(item.id)"
+                  title="Delete"
+                >
+                  <font-awesome-icon :icon="['fas', 'trash']" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </template>
+      </div>
 
       <!-- Pagination -->
-      <div class="d-flex justify-content-center mt-4 mb-3" v-if="totalPages >= 1">
+      <div class="d-flex justify-content-center mt-4" v-if="totalPages >= 1">
         <nav aria-label="Notice Pagination">
-          <ul class="pagination">
+          <ul class="pagination pagination-sm dark-pagination mb-0 gap-1">
             <li class="page-item" :class="{ disabled: currentPage <= 1 }">
-              <button class="page-link" @click="changePage(currentPage - 1)">Previous</button>
+              <button class="page-link rounded-2" @click="changePage(currentPage - 1)">
+                Previous
+              </button>
             </li>
             <li
               class="page-item"
@@ -127,15 +163,17 @@
               :key="page"
               :class="{ active: currentPage === page }"
             >
-              <button class="page-link" @click="changePage(page)">{{ page }}</button>
+              <button class="page-link rounded-2" @click="changePage(page)">{{ page }}</button>
             </li>
             <li class="page-item" :class="{ disabled: currentPage >= totalPages }">
-              <button class="page-link" @click="changePage(currentPage + 1)">Next</button>
+              <button class="page-link rounded-2" @click="changePage(currentPage + 1)">
+                Next
+              </button>
             </li>
           </ul>
         </nav>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
@@ -242,11 +280,207 @@ export default {
 </script>
 
 <style scoped>
+.search-box {
+  min-width: 240px;
+  max-width: 380px;
+  width: 100%;
+}
+
+.search-addon {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.search-input {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.search-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.search-input:focus {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: #0d6efd;
+  color: #fff;
+  box-shadow: none;
+}
+
+.notice-card {
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.notice-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.poster-wrapper {
+  height: 190px;
+  background-color: rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.poster-img {
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.notice-card:hover .poster-img {
+  transform: scale(1.03);
+}
+
+.poster-fallback {
+  background: linear-gradient(135deg, rgba(13, 110, 253, 0.14), rgba(255, 255, 255, 0.02));
+}
+
+.type-badge {
+  background-color: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e2e8f0;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.status-badge--active {
+  background-color: rgba(34, 197, 94, 0.22);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #86efac;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.status-badge--inactive {
+  background-color: rgba(100, 116, 139, 0.35);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.notice-caption {
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.45;
+}
+
+.action-meta {
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.clamp-3 {
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .clamp-4 {
   display: -webkit-box;
   line-clamp: 4;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.btn-action-edit {
+  color: #fbbf24;
+  background-color: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  transition: all 0.15s ease;
+}
+
+.btn-action-edit:hover {
+  background-color: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.btn-action-activate {
+  color: #4ade80;
+  background-color: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.25);
+  transition: all 0.15s ease;
+}
+
+.btn-action-activate:hover {
+  background-color: rgba(74, 222, 128, 0.2);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+.btn-action-deactivate {
+  color: #94a3b8;
+  background-color: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  transition: all 0.15s ease;
+}
+
+.btn-action-deactivate:hover {
+  background-color: rgba(148, 163, 184, 0.2);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: #e2e8f0;
+}
+
+.btn-action-delete {
+  color: #f87171;
+  background-color: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  transition: all 0.15s ease;
+}
+
+.btn-action-delete:hover {
+  background-color: rgba(248, 113, 113, 0.2);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+.dark-pagination .page-link {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.dark-pagination .page-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.dark-pagination .page-item.active .page-link {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+  color: #fff;
+}
+
+.dark-pagination .page-item.disabled .page-link {
+  background-color: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.state-panel {
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.state-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.25rem;
 }
 </style>

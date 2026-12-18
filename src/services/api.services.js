@@ -52,6 +52,19 @@ class ApiService {
     getInfrabooks() {
         return axios.post(URL + '/infrabook/get', {}, { headers: requestHeader('infrabooks') })
     }
+    getInfra(name = '') {
+        const params = name ? { name } : {}
+        return axios.get(URL + '/infrabook/getinfra', { params, headers: requestHeader('infrabooks') })
+    }
+    getAllowedGroups() {
+        return axios.get(URL + '/infrabook/allowedgroup', { headers: requestHeader('infrabooks') })
+    }
+    assignInfraGroup(group_name) {
+        return axios.post(URL + '/infrabook/assign', { group_name }, { headers: requestHeader('infrabooks') })
+    }
+    unassignInfraGroup(id) {
+        return axios.delete(URL + '/infrabook/unassign', { data: { id }, headers: requestHeader('infrabooks') })
+    }
     findInfrabook(data) {
         return axios.post(URL + '/infrabook/find', { uuid: data }, { headers: requestHeader('infrabooks') })
     }

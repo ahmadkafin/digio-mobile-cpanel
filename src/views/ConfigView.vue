@@ -37,6 +37,14 @@
         :infrabooks="infrabooks"
         :isLoading="isLoading"
         :noData="noData"
+        :activeTab="infrabookTab"
+        :isForbidden="infraForbidden"
+        :canManageAccess="canManageAccess"
+        :allowedGroups="allowedGroups"
+        :digioRoles="digioRoles"
+        :togglingGroup="togglingGroup"
+        @changeTab="changeInfrabookTab($event)"
+        @toggleGroupAccess="toggleGroupAccess($event)"
         @goTo="goTo($event)"
         @searchData="searchData($event)"
         @apiDelete="deleteInfra($event)"
@@ -84,6 +92,7 @@ import OverrideComponents from '@/components/config/Override.components.vue'
 import ProductsComponents from '@/components/config/Products.components.vue'
 import StandaloneComponents from '@/components/config/Standalone.components.vue'
 import apiServices from '@/services/api.services'
+import { groupByRole } from '@/utils/groupByRole.utils'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 
 export default {
@@ -113,6 +122,12 @@ export default {
       },
       searchValue: '',
       noData: false,
+      infrabookTab: 'work_book',
+      infraForbidden: false,
+      canManageAccess: false,
+      allowedGroups: [],
+      digioRoles: [],
+      togglingGroup: null,
     }
   },
   components: {
@@ -161,10 +176,111 @@ export default {
         })
         return
       }
-      this.$router.push({ name: 'form', params: { path: this.param, uuid: param } })
+      const route = { name: 'form', params: { path: this.param, uuid: param } }
+      if (this.param === 'infrabooks' && param === 'add') {
+        route.query = { book_type: this.infrabookTab }
+      }
+      this.$router.push(route)
+    },
+    changeInfrabookTab(tab) {
+      if (this.infrabookTab === tab) return
+      this.infrabookTab = tab
+      this.infrabooks = []
+      this.allInfrabooks = []
+      this.noData = false
+      this.infraForbidden = false
+      this.fetchDataInfrabooks()
+      if (tab === 'infra_book') {
+        this.fetchInfraAccessData()
+      }
+    },
+    fetchInfraAccessData() {
+      apiServices
+        .getAllowedGroups()
+        .then((res) => {
+          this.canManageAccess = true
+          this.allowedGroups = Array.isArray(res.data?.data) ? res.data.data : []
+          if (this.digioRoles.length === 0) {
+            apiServices
+              .getGroupDigio()
+              .then((groupRes) => {
+                const rows = Array.isArray(groupRes.data?.data?.[0]) ? groupRes.data.data[0] : []
+                this.digioRoles = groupByRole(rows).map((item) => item.role)
+              })
+              .catch((e) => {
+                const status = e.response?.status || e.response?.data?.status
+                const msg = e.response?.data?.message || e.response?.data?.resp || e.message
+                this.$toast.error(`Error : ${status || 500} - ${msg}`)
+              })
+          }
+        })
+        .catch((e) => {
+          const status = e.response?.status || e.response?.data?.status
+          if (status === 403) {
+            this.canManageAccess = false
+            this.allowedGroups = []
+          } else {
+            const msg = e.response?.data?.message || e.response?.data?.resp || e.message
+            this.$toast.error(`Error : ${status || 500} - ${msg}`)
+          }
+        })
+    },
+    toggleGroupAccess({ role, checked }) {
+      const normalized = String(role || '').trim().toLowerCase()
+      if (!normalized || this.togglingGroup) return
+
+      this.togglingGroup = role
+      if (checked) {
+        apiServices
+          .assignInfraGroup(normalized)
+          .then((res) => {
+            const created = res.data?.data
+            if (created && created.id) {
+              this.allowedGroups = [...this.allowedGroups, created]
+            } else {
+              this.fetchInfraAccessData()
+            }
+            this.$toast.success(`Assigned "${role}" to Infra Book`)
+          })
+          .catch((e) => {
+            const status = e.response?.status || e.response?.data?.status
+            const msg = e.response?.data?.message || e.response?.data?.resp || e.message
+            this.$toast.error(`Error : ${status || 500} - ${msg}`)
+          })
+          .finally(() => {
+            this.togglingGroup = null
+          })
+      } else {
+        const match = this.allowedGroups.find(
+          (g) => String(g?.group_name || '').trim().toLowerCase() === normalized,
+        )
+        if (!match?.id) {
+          this.togglingGroup = null
+          this.fetchInfraAccessData()
+          return
+        }
+        apiServices
+          .unassignInfraGroup(match.id)
+          .then(() => {
+            this.allowedGroups = this.allowedGroups.filter((g) => g.id !== match.id)
+            this.$toast.success(`Unassigned "${role}" from Infra Book`)
+          })
+          .catch((e) => {
+            const status = e.response?.status || e.response?.data?.status
+            const msg = e.response?.data?.message || e.response?.data?.resp || e.message
+            this.$toast.error(`Error : ${status || 500} - ${msg}`)
+          })
+          .finally(() => {
+            this.togglingGroup = null
+          })
+      }
     },
     searchData(value) {
       const q = String(value || '').toLowerCase()
+      if (this.param === 'infrabooks' && this.infrabookTab === 'infra_book') {
+        this.fetchDataInfrabooks(String(value || '').trim())
+        return
+      }
       if (!q) {
         switch (true) {
           case this.param === 'products':
@@ -302,24 +418,37 @@ export default {
           }
         })
     },
-    fetchDataInfrabooks() {
+    fetchDataInfrabooks(searchName = '') {
       this.title = 'Config Infrabooks'
       this.isLoading = true
-      apiServices
-        .getInfrabooks()
+      this.noData = false
+      this.infraForbidden = false
+      const request =
+        this.infrabookTab === 'infra_book'
+          ? apiServices.getInfra(searchName)
+          : apiServices.getInfrabooks()
+
+      request
         .then((res) => {
           this.isLoading = false
           const list = Array.isArray(res.data?.data) ? res.data.data : []
           this.allInfrabooks = list
           this.infrabooks = list.slice()
+          this.noData = list.length === 0
         })
         .catch((e) => {
-          if (e.response.data.status === 404) {
+          this.isLoading = false
+          const status = e.response?.status || e.response?.data?.status
+          if (status === 403 && this.infrabookTab === 'infra_book') {
+            this.infraForbidden = true
+            this.infrabooks = []
+            this.allInfrabooks = []
+          } else if (status === 404) {
             this.noData = true
-            this.isLoading = false
+            this.infrabooks = []
+            this.allInfrabooks = []
           } else {
-            this.isLoading = false
-            const eMessage = `Error : ${e.response.data.status} - ${e.response.data.resp}`
+            const eMessage = `Error : ${status || 500} - ${e.response?.data?.resp || e.response?.data?.message || e.message}`
             this.$toast.error(eMessage)
           }
         })

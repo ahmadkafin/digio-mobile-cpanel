@@ -1,5 +1,6 @@
 import authServices from "@/services/auth.services";
 
+authServices.injectBypassToken();
 const user = JSON.parse(localStorage.getItem('userdata'));
 const initState = user ? { status: { loggedIn: true }, user } : { status: { loggedIn: false }, user: null }
 

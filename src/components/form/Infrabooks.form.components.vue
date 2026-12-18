@@ -17,110 +17,147 @@
         </div>
       </div>
 
-      <div class="row g-3">
-        <div class="col-12">
-          <Field name="uuid" v-slot="{ field, meta, errors }">
-            <input
-              v-bind="field"
-              type="text"
-              class="form-control"
-              id="uuid"
-              readonly
-              hidden
-              :class="{
-                'is-invalid': meta.touched && meta.invalid,
-                'is-valid': meta.touched && meta.valid,
-              }"
-            />
-            <small v-if="meta.touched && errors[0]" class="text-danger">{{ errors[0] }}</small>
-          </Field>
-        </div>
+      <Field name="uuid" v-slot="{ field }">
+        <input v-bind="field" type="text" id="uuid" readonly hidden />
+      </Field>
 
-        <div class="col-6">
-          <Field name="name" v-slot="{ field, meta, errors }">
-            <input
-              v-bind="field"
-              type="text"
-              class="form-control"
-              id="name"
-              placeholder="Book Name"
-              :class="{
-                'is-invalid': meta.touched && meta.invalid,
-                'is-valid': meta.touched && meta.valid,
-              }"
-            />
-            <small v-if="meta.touched && errors[0]" class="text-danger">{{ errors[0] }}</small>
-          </Field>
-        </div>
+      <div class="d-flex flex-column gap-3">
+        <!-- Book Details -->
+        <div class="form-section p-3 p-md-4 rounded-3">
+          <h6 class="text-light fw-semibold mb-3">Book Details</h6>
+          <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-5">
+              <label class="form-label text-light small fw-semibold" for="name">Book Name</label>
+              <Field name="name" v-slot="{ field, meta, errors }">
+                <input
+                  v-bind="field"
+                  type="text"
+                  class="form-control dark-control"
+                  id="name"
+                  placeholder="Enter book name..."
+                  :class="{
+                    'is-invalid': meta.touched && meta.invalid,
+                    'is-valid': meta.touched && meta.valid,
+                  }"
+                />
+                <small v-if="meta.touched && errors[0]" class="text-danger">{{ errors[0] }}</small>
+              </Field>
+            </div>
 
-        <div class="col-6 d-flex align-items-center">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="autoPoster" v-model="autoPoster" />
-            <label class="form-check-label text-light" for="autoPoster">
-              Apakah akan generate poster dari PDF?
-            </label>
-          </div>
-        </div>
+            <div class="col-12 col-md-3">
+              <label class="form-label text-light small fw-semibold" for="book_type">Book Type</label>
+              <Field name="book_type" v-slot="{ field, meta, errors }">
+                <select
+                  v-bind="field"
+                  id="book_type"
+                  class="form-select dark-control"
+                  :class="{
+                    'is-invalid': meta.touched && meta.invalid,
+                    'is-valid': meta.touched && meta.valid,
+                  }"
+                >
+                  <option value="work_book">Work Book</option>
+                  <option value="infra_book">Infra Book</option>
+                </select>
+                <small v-if="meta.touched && errors[0]" class="text-danger">{{ errors[0] }}</small>
+              </Field>
+            </div>
 
-        <div class="row">
-          <div class="col-6">
-            <label class="form-label">File PDF</label>
-            <Field name="file_path" v-slot="{ meta }">
-              <input
-                class="form-control"
-                type="file"
-                accept="application/pdf"
-                @change="onPdfSelected"
-                :class="{
-                  'is-invalid': meta.touched && meta.invalid,
-                  'is-valid': meta.touched && meta.valid,
-                }"
-              />
-            </Field>
-            <small v-if="pdfError" class="text-danger d-block">{{ pdfError }}</small>
-          </div>
-          <div class="col-6" v-if="!autoPoster">
-            <label class="form-label">Poster (Image)</label>
-            <Field name="poster_path" v-slot="{ meta }">
-              <input
-                class="form-control"
-                type="file"
-                accept="image/*"
-                :disabled="autoPoster"
-                @change="onImageSelected"
-                :class="{
-                  'is-invalid': meta.touched && !imageFile && !imagePreviewUrl,
-                  'is-valid': imageFile || imagePreviewUrl,
-                }"
-              />
-            </Field>
-            <small class="form-text"
-              >Pilih gambar poster secara manual jika tidak generate dari PDF.</small
-            >
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col-6" v-if="pdfObjectUrl">
-            <div class="form-text mb-1">Preview PDF</div>
-            <div class="ratio ratio-16x9 border rounded">
-              <iframe :src="pdfObjectUrl" style="border: 0"></iframe>
+            <div class="col-12 col-md-4">
+              <label
+                class="toggle-box d-flex align-items-center gap-2 p-2 px-3 rounded-2 w-100 mb-0"
+                for="autoPoster"
+              >
+                <input
+                  class="form-check-input m-0 flex-shrink-0"
+                  type="checkbox"
+                  id="autoPoster"
+                  v-model="autoPoster"
+                />
+                <span class="text-light small">Generate poster dari PDF</span>
+              </label>
             </div>
           </div>
+        </div>
 
-          <div class="col-6 text-center" v-if="imagePreviewUrl">
-            <div class="form-text mb-1">Preview Poster</div>
-            <img
-              :src="imagePreviewUrl"
-              alt="poster preview"
-              class="img-thumbnail rounded border"
-              style="height: 325px"
-            />
+        <!-- File Uploads -->
+        <div class="form-section p-3 p-md-4 rounded-3">
+          <h6 class="text-light fw-semibold mb-3">Documents &amp; Poster</h6>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label text-light small fw-semibold">File PDF</label>
+              <Field name="file_path" v-slot="{ meta }">
+                <input
+                  class="form-control dark-control"
+                  type="file"
+                  accept="application/pdf"
+                  @change="onPdfSelected"
+                  :class="{
+                    'is-invalid': meta.touched && meta.invalid,
+                    'is-valid': meta.touched && meta.valid,
+                  }"
+                />
+              </Field>
+              <small v-if="pdfError" class="text-danger d-block mt-1">{{ pdfError }}</small>
+              <small v-else class="helper-text d-block mt-1">Format: PDF.</small>
+            </div>
+
+            <div class="col-12 col-md-6" v-if="!autoPoster">
+              <label class="form-label text-light small fw-semibold">Poster (Image)</label>
+              <Field name="poster_path" v-slot="{ meta }">
+                <input
+                  class="form-control dark-control"
+                  type="file"
+                  accept="image/*"
+                  :disabled="autoPoster"
+                  @change="onImageSelected"
+                  :class="{
+                    'is-invalid': meta.touched && !imageFile && !imagePreviewUrl,
+                    'is-valid': imageFile || imagePreviewUrl,
+                  }"
+                />
+              </Field>
+              <small class="helper-text d-block mt-1">
+                Pilih gambar poster secara manual jika tidak generate dari PDF.
+              </small>
+            </div>
           </div>
         </div>
 
-        <div :class="['d-grid', 'gap-2']">
-          <button type="submit" class="btn btn-success" :disabled="isSubmit">Simpan</button>
+        <!-- Previews -->
+        <div class="form-section p-3 p-md-4 rounded-3" v-if="pdfObjectUrl || imagePreviewUrl">
+          <h6 class="text-light fw-semibold mb-3">Preview</h6>
+          <div class="row g-3">
+            <div class="col-12 col-md-6" v-if="pdfObjectUrl">
+              <div class="helper-text small mb-2">Preview PDF</div>
+              <div class="ratio ratio-16x9 preview-frame rounded-3 overflow-hidden">
+                <iframe :src="pdfObjectUrl" style="border: 0"></iframe>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6" v-if="imagePreviewUrl">
+              <div class="helper-text small mb-2">Preview Poster</div>
+              <div class="preview-frame rounded-3 p-2 d-flex align-items-center justify-content-center">
+                <img
+                  :src="imagePreviewUrl"
+                  alt="poster preview"
+                  class="preview-poster rounded-2"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="d-flex justify-content-end pt-1">
+          <button
+            type="submit"
+            class="btn btn-primary px-4 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+            :disabled="isSubmit || loading"
+          >
+            <span v-if="loading" class="spinner-border spinner-border-sm" role="status"></span>
+            <span>Simpan</span>
+          </button>
         </div>
       </div>
     </Form>
@@ -159,9 +196,12 @@ export default {
 
   computed: {
     formInit() {
+      const routeBookType = this.$route?.query?.book_type
+      const defaultType = routeBookType === 'infra_book' ? 'infra_book' : 'work_book'
       return {
         uuid: this.infrabook?.uuid ?? '',
         name: this.infrabook?.name ?? '',
+        book_type: this.infrabook?.book_type || defaultType,
         poster_path: null,
         file_path: null,
       }
@@ -330,6 +370,7 @@ export default {
       const fd = new FormData()
       fd.append('uuid', vals.uuid || '')
       fd.append('name', vals.name || '')
+      fd.append('book_type', vals.book_type || 'work_book')
       if (vals.file_path instanceof File) fd.append('file_path', vals.file_path)
       if (vals.poster_path instanceof File) fd.append('poster_path', vals.poster_path)
       if (this.type === 'add') {
@@ -405,5 +446,62 @@ export default {
 }
 .form .overlay[style*='display: none'] {
   opacity: 0;
+}
+
+.form-section {
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.dark-control {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.dark-control::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.dark-control:focus {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: #0d6efd;
+  color: #fff;
+  box-shadow: none;
+}
+
+.dark-control option {
+  background-color: #1e2229;
+  color: #fff;
+}
+
+.toggle-box {
+  cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  min-height: 38px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.toggle-box:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.helper-text {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.8rem;
+}
+
+.preview-frame {
+  background-color: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.preview-poster {
+  max-height: 320px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 </style>

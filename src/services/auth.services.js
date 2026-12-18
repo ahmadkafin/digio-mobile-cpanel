@@ -44,6 +44,21 @@ class AuthService {
     logout() {
         localStorage.removeItem('userdata');
     }
+
+    /**
+     * Injects a dev bypass token from .env into localStorage during Vite dev mode.
+     */
+    injectBypassToken() {
+        if (!import.meta.env.DEV) return;
+        const token = import.meta.env.VITE_APP_BYPASS_TOKEN?.trim();
+        if (!token) return;
+
+        localStorage.setItem('userdata', JSON.stringify({
+            token,
+            username: import.meta.env.VITE_APP_BYPASS_USERNAME?.trim() || '',
+            directory: import.meta.env.VITE_APP_BYPASS_DIRECTORY?.trim() || '',
+        }));
+    }
 }
 
 export default new AuthService();
