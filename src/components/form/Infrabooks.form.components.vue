@@ -168,11 +168,11 @@
 import { Form, Field, ErrorMessage } from 'vee-validate'
 
 import * as pdfjsLib from 'pdfjs-dist'
-import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&inline'
 import apiServices from '@/services/api.services'
 import { BASE_API_URL as baseUrl } from '@/utils/baseUrl.utils'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker
+pdfjsLib.GlobalWorkerOptions.workerPort = new PdfWorker()
 
 export default {
   name: 'InfrabooksFormComponents',
