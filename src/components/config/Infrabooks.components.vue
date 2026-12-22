@@ -1,7 +1,9 @@
 <template>
   <div class="infrabooks-wrapper">
     <!-- Tabs & Search Bar -->
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div
+      class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4"
+    >
       <div class="tab-switcher d-inline-flex p-1 rounded-3" role="tablist">
         <button
           type="button"
@@ -27,7 +29,9 @@
         </button>
       </div>
 
-      <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 ms-md-auto">
+      <div
+        class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 ms-md-auto"
+      >
         <button
           v-if="activeTab === 'infra_book' && canManageAccess"
           type="button"
@@ -36,7 +40,9 @@
         >
           <font-awesome-icon :icon="['fas', 'people-group']" />
           <span>Manage Access</span>
-          <span class="badge bg-primary bg-opacity-75 rounded-pill">{{ allowedGroups.length }}</span>
+          <span class="badge bg-primary bg-opacity-75 rounded-pill">{{
+            allowedGroups.length
+          }}</span>
         </button>
 
         <div class="search-box">
@@ -83,13 +89,14 @@
         <font-awesome-icon :icon="['fas', 'lock']" />
       </div>
       <h6 class="text-light fw-semibold mb-1">Access Restricted</h6>
-      <p class="text-secondary small mb-0">
-        You don't have permission to view Infra Book.
-      </p>
+      <p class="text-secondary small mb-0">You don't have permission to view Infra Book.</p>
     </div>
 
     <!-- Empty State -->
-    <div v-else-if="noData || infrabooks.length === 0" class="state-panel text-center py-5 px-3 rounded-3">
+    <div
+      v-else-if="noData || infrabooks.length === 0"
+      class="state-panel text-center py-5 px-3 rounded-3"
+    >
       <div class="state-icon mx-auto mb-3">
         <font-awesome-icon :icon="['fas', 'book-open']" />
       </div>
@@ -115,7 +122,10 @@
               :alt="item.name || 'Book poster'"
               @error="onImageError(item)"
             />
-            <div v-else class="poster-fallback w-100 h-100 d-flex align-items-center justify-content-center">
+            <div
+              v-else
+              class="poster-fallback w-100 h-100 d-flex align-items-center justify-content-center"
+            >
               <font-awesome-icon :icon="['fas', 'book-open']" class="fa-2x opacity-50" />
             </div>
             <span class="badge type-badge position-absolute top-0 end-0 m-2">
@@ -158,7 +168,9 @@
       @click.self="showAccessModal = false"
     >
       <div class="access-modal rounded-3 shadow-lg w-100">
-        <div class="d-flex align-items-center justify-content-between p-3 border-bottom border-secondary border-opacity-25">
+        <div
+          class="d-flex align-items-center justify-content-between p-3 border-bottom border-secondary border-opacity-25"
+        >
           <div class="d-flex align-items-center gap-2">
             <font-awesome-icon :icon="['fas', 'people-group']" class="text-primary" />
             <h6 class="mb-0 text-light fw-semibold">Infra Book Allowed Groups</h6>
@@ -220,7 +232,9 @@
           </div>
         </div>
 
-        <div class="d-flex align-items-center justify-content-between px-3 py-2 border-top border-secondary border-opacity-25">
+        <div
+          class="d-flex align-items-center justify-content-between px-3 py-2 border-top border-secondary border-opacity-25"
+        >
           <span class="small text-secondary">{{ allowedGroups.length }} group(s) assigned</span>
           <button type="button" class="btn btn-sm btn-secondary" @click="showAccessModal = false">
             Close
@@ -307,9 +321,14 @@ export default {
       this.showAccessModal = true
     },
     isGroupAssigned(role) {
-      const target = String(role || '').trim().toLowerCase()
+      const target = String(role || '')
+        .trim()
+        .toLowerCase()
       return this.allowedGroups.some(
-        (g) => String(g?.group_name || '').trim().toLowerCase() === target,
+        (g) =>
+          String(g?.group_name || '')
+            .trim()
+            .toLowerCase() === target,
       )
     },
     onToggleGroup(role, checked) {
@@ -403,7 +422,10 @@ export default {
 .book-card {
   background-color: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .book-card:hover {

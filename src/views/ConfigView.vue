@@ -92,7 +92,6 @@ import OverrideComponents from '@/components/config/Override.components.vue'
 import ProductsComponents from '@/components/config/Products.components.vue'
 import StandaloneComponents from '@/components/config/Standalone.components.vue'
 import apiServices from '@/services/api.services'
-import { groupByRole } from '@/utils/groupByRole.utils'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 
 export default {
@@ -205,7 +204,13 @@ export default {
               .getGroupDigio()
               .then((groupRes) => {
                 const rows = Array.isArray(groupRes.data?.data?.[0]) ? groupRes.data.data[0] : []
-                this.digioRoles = groupByRole(rows).map((item) => item.role)
+                this.digioRoles = Array.from(
+                  new Set(
+                    rows
+                      .map((r) => String(r?.groupNames ?? '').replace(/\u00A0/g, ' ').trim())
+                      .filter(Boolean),
+                  ),
+                ).sort()
               })
               .catch((e) => {
                 const status = e.response?.status || e.response?.data?.status
