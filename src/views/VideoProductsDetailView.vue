@@ -6,6 +6,7 @@
           <span @click="goBack" class="goback-btn d-inline-flex align-items-center">
             <font-awesome-icon :icon="['fas', 'arrow-left-long']" />
           </span>
+          <span class="past-page">Home</span>
           <span class="breadcrumbs d-inline-flex align-items-center">
             <font-awesome-icon :icon="['fas', 'chevron-right']" />
           </span>
@@ -17,12 +18,7 @@
         </h5>
       </div>
 
-      <!-- template -->
-      <div class="row">
-        <div class="col-12 px-2 text-white">
-          <VideoDetailForm :initialData="payload" />
-        </div>
-      </div>
+      <VideoDetailForm :initialData="payload" />
     </div>
   </div>
 </template>

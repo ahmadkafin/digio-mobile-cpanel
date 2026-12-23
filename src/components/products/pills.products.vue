@@ -1,28 +1,40 @@
 <template>
-  <div class="pill-container">
-    <div :class="['pill', active == 'all' ? 'active' : '']" @click="changeActive(true, {})">
+  <div class="pill-container" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="pill-btn btn btn-sm px-3 py-2 rounded-2 fw-semibold"
+      :class="active === 'all' ? 'pill-btn--active' : 'pill-btn--inactive'"
+      :aria-selected="active === 'all'"
+      @click="changeActive(true, {})"
+    >
       All
-    </div>
-    <div
-      :class="['pill', active == item.name ? 'active' : '']"
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="pill-btn btn btn-sm px-3 py-2 rounded-2 fw-semibold"
+      :class="active === item.name ? 'pill-btn--active' : 'pill-btn--inactive'"
+      :aria-selected="active === item.name"
       v-for="item in pCategories"
-      :key="item"
+      :key="item.uid || item.id || item.name"
       @click="changeActive(false, item)"
     >
       {{ item.name }}
-    </div>
+    </button>
   </div>
 </template>
 
 <script>
 export default {
   name: 'PillsProductsComponent',
+  props: ['pCategories'],
+  emits: ['filterVideoFeed'],
   data() {
     return {
       active: 'all',
     }
   },
-  props: ['pCategories'],
   methods: {
     changeActive(isAll, item) {
       this.active = isAll ? 'all' : item.name
@@ -35,9 +47,14 @@ export default {
 <style scoped>
 .pill-container {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 0.35rem;
   overflow-x: auto;
-  padding: 10px 0;
+  padding: 4px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  max-width: 100%;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -46,26 +63,26 @@ export default {
   display: none;
 }
 
-.pill {
+.pill-btn {
   flex-shrink: 0;
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: 1px solid #e0e0e0;
-  background-color: #f5f5f5;
-  color: #333;
-  font-size: 14px;
-  cursor: pointer;
+  border: none;
   white-space: nowrap;
   transition: all 0.2s ease;
 }
 
-.pill:hover {
-  background-color: #e8e8e8;
+.pill-btn--active {
+  background-color: #0d6efd;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(13, 110, 253, 0.35);
 }
 
-.pill.active {
-  background-color: #000;
+.pill-btn--inactive {
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.pill-btn--inactive:hover {
   color: #fff;
-  border-color: #000;
+  background-color: rgba(255, 255, 255, 0.08);
 }
 </style>
